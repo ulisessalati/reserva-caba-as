@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Cabañas Martina</title>
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; margin: 0; padding: 15px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #1a73e8; }
+        #calendar { margin-bottom: 25px; }
+        .formulario { display: none; background: #ffffff; padding: 20px; border: 2px solid #1a73e8; border-radius: 10px; margin-top: 20px; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        label { font-weight: bold; color: #555; }
+        .btn-guardar { background: #28a745; color: white; padding: 15px; border: none; border-radius: 6px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Reservas Cabañas</h1>
+    
+    <div id="calendar"></div>
+
+    <div id="formulario-reserva" class="formulario">
+        <h3>📝 Registrar Nueva Reserva</h3>
+        <label>Nombre del Huésped:</label>
+        <input type="text" id="nombre-cliente" placeholder="Ej: Juan Pérez">
+        <label>Fecha de Entrada:</label>
+        <input type="date" id="fecha-inicio">
+        <label>Fecha de Salida (Opcional):</label>
+        <input type="date" id="fecha-fin">
+        <button class="btn-guardar" id="btn-guardar">💾 Guardar en la Nube</button>
+        <button type="button" onclick="location.reload()" style="background:#ccc; border:none; padding:10px; width:100%; margin-top:10px; border-radius:6px;">Cancelar</button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAE-Ai6I29Pk8kipG0PMA9olarGhbIIOMc",
+        authDomain: "app-cabanas-a154e.firebaseapp.com",
+        projectId: "app-cabanas-a154e",
+        storageBucket: "app-cabanas-a154e.firebasestorage.app",
+        messagingSenderId: "163625145690",
+        appId: "1:163625145690:web:9ed6ea287d5eb93503cf63"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // FUNCIÓN PARA CARGAR LOS DATOS Y DIBUJAR EL CALENDARIO
+    async function cargarApp() {
+        const querySnapshot = await getDocs(collection(db, "reservas"));
+        const eventos = [];
+        
+        querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            eventos.push({
+                title: data.huesped,
+                start: data.entrada,
+                end: data.salida || data.entrada, // Si no tiene fin, usa el mismo día
+                color: '#1a73e8'
+            });
+        });
+
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: 'es',
+            events: eventos,
+            dateClick: function(info) {
+                document.getElementById('formulario-reserva').style.display = 'block';
+                document.getElementById('fecha-inicio').value = info.dateStr;
+                document.getElementById('formulario-reserva').scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+        calendar.render();
+    }
+
+    // Iniciar
+    cargarApp();
+
+    // PROGRAMAR EL BOTÓN GUARDAR
+    document.getElementById('btn-guardar').onclick = async () => {
+        const nombre = document.getElementById('nombre-cliente').value;
+        const inicio = document.getElementById('fecha-inicio').value;
+        const fin = document.getElementById('fecha-fin').value;
+
+        if(!nombre || !inicio) return alert("Falta el nombre o la fecha");
+
+        try {
+            await addDoc(collection(db, "reservas"), {
+                huesped: nombre,
+                entrada: inicio,
+                salida: fin
+            });
+            alert("✅ ¡Reserva guardada!");
+            location.reload(); 
+        } catch (e) {
+            alert("Error al guardar. Revisa si Firestore está en modo prueba.");
+        }
+    };
+</script>
+</body>
+</html>
